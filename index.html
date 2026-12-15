@@ -731,6 +731,21 @@ em{display:block;font-style:normal;font-size:11.5px;color:var(--mute);margin-lef
 .mk .inc{border:3px solid #fff;box-shadow:0 1px 6px #0007}
 .mk .station{border-radius:6px;background:#b3261e;border-color:#fff;font-size:17px}
 .head span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #0008;font:800 11px/1 sans-serif;color:#000}
+.hbar{display:flex;gap:6px;align-items:center}
+.hbar>button{padding:4px 10px;font-weight:600;min-height:30px}
+#demo{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#demo.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.wt{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--mute)}
+.wt label{white-space:nowrap}.wt b{color:var(--ink);display:inline-block;min-width:2.4em}
+.wt input{flex:1;min-width:0;accent-color:var(--accent)}
+td.sn{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 32%,transparent) var(--p),transparent var(--p))}
+#cap,#clock,#toast{position:absolute;z-index:1000;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 12px #0004}
+#cap{left:12px;right:12px;bottom:26px;display:flex;gap:12px;align-items:center;border:1px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.35}
+#cap span{flex:1}#cap button{white-space:nowrap;padding:5px 10px}
+#clock{top:10px;right:10px;border-radius:10px;padding:6px 12px;font:800 20px/1 "Noto Sans Georgian",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#toast{top:12px;left:50%;transform:translateX(-50%);border-radius:20px;padding:6px 14px;font-size:13px;background:var(--ink);color:var(--panel)}
+body.demo aside,body.demo #map{pointer-events:none}
+.amb span{border-color:#fff;box-shadow:0 1px 6px #0008;cursor:default;font-size:12px}
 .leaflet-tooltip{background:var(--panel);color:var(--ink);border-color:var(--line);padding:2px 7px}
 .leaflet-tooltip-right:before{border-right-color:var(--panel)}.leaflet-tooltip-left:before{border-left-color:var(--panel)}
 .leaflet-tooltip-right{margin-left:8px}.leaflet-tooltip-left{margin-left:-8px}
@@ -745,12 +760,14 @@ em{display:block;font-style:normal;font-size:11.5px;color:var(--mute);margin-lef
  main{display:flex;flex-direction:column;padding:0 8px 8px;gap:8px}
  #mapbox{height:52vh;min-height:300px;flex:none}
  aside{overflow:visible;padding:12px}
- h1{font-size:15px}
+ h1{font-size:15px;flex:1 1 100%}
+ header{flex-wrap:wrap;gap:6px 12px}
+ #cap{font-size:13px;bottom:22px}
 }
 </style></head><body>
-<header><h1 data-i="title"></h1><div class="seg lang" role="group" aria-label="Language / ენა"><button id="lKa" lang="ka">ქარ</button><button id="lEn" lang="en">EN</button></div></header>
+<header><h1 data-i="title"></h1><div class="hbar"><button id="demo"></button><button id="link" aria-label="Copy link">🔗</button><button id="theme"></button><div class="seg lang" role="group" aria-label="Language / ენა"><button id="lKa" lang="ka">ქარ</button><button id="lEn" lang="en">EN</button></div></div></header>
 <main>
-<section id="mapbox"><div id="map"></div><div id="banner" hidden><span data-i="blockHint"></span><button id="unblock"></button></div></section>
+<section id="mapbox"><div id="map"></div><div id="banner" hidden><span data-i="blockHint"></span><button id="unblock"></button></div><div id="clock" hidden></div><div id="toast" hidden role="status"></div><div id="cap" hidden><span id="capT"></span><button id="capX"></button></div></section>
 <aside>
  <div class="seg tabs"><button id="tR" data-i="routes"></button><button id="tE" data-i="ambulance"></button></div>
  <div class="seg"><button id="vR" data-i="streets"></button><button id="vS" data-i="simple"></button></div>
@@ -760,6 +777,8 @@ em{display:block;font-style:normal;font-size:11.5px;color:var(--mute);margin-lef
   <button id="go" class="primary"></button>
   <table id="tbl"></table>
   <p class="hint" id="thint"></p>
+  <div class="wt"><label for="aw"><span data-i="weight"></span> <b id="wv"></b></label><input type="range" id="aw" min="0" max="5" step="0.5" value="1"></div>
+  <p class="hint" data-i="wHint"></p>
  </div>
  <div id="emUI" hidden></div>
 </aside>
@@ -821,29 +840,65 @@ ka:{title:'თბილისის ჭკვიანი მარშრუტ�
  tapAlg:'დააჭირე ალგორითმს, რომ ცალკე ნახო',showAll:'ყველას ჩვენება',point:'წერტილი რუკაზე',blockHint:'დააჭირე გზას დასაბლოკად ან გასახსნელად',unblock:'ყველას გახსნა',
  addInc:'დააჭირე რუკას შემთხვევის დასამატებლად',full:'მაქსიმუმ 4 შემთხვევა',send:'გაიგზავნოს',nearA:'სწორი ხაზით უახლოესია',nearB:', მაგრამ ეს უფრო სწრაფია.',
  station:'სადგური',opt:'ოპტიმალური',order:'რიგითობით',saves:'ოპტიმალური ზოგავს',same:'ორივე ერთნაირია',moreServed:'ოპტიმალური მეტ შემთხვევას ემსახურება',
- clear:'გასუფთავება',remove:'წაშლა',unreached:'ვერ მიდის',noStation:'სადგურამდე გზა არ არის'},
+ clear:'გასუფთავება',remove:'წაშლა',unreached:'ვერ მიდის',noStation:'სადგურამდე გზა არ არის',
+ demo:'▶ დემო',demoStop:'■ შეწყვეტა',link:'ბმულის კოპირება',copied:'ბმული დაკოპირდა',theme:'თემა: ავტო / ნათელი / მუქი',
+ weight:'A*-ის წონა',wHint:'0 = UCS · 1 = A* · მეტი = უფრო Greedy-ს ჰგავს',disp:'▶ გაგზავნა',dispStop:'■ გაჩერება',
+ c1:'ხუთი ალგორითმი ერთმანეთს ეჯიბრება დიღმიდან აეროპორტამდე, თბილისის რეალურ ქუჩებზე.',
+ c2:'UCS და A* ორივე პოულობს უსწრაფეს გზას ({min} წთ). A*-მ {pct}%-ით ნაკლები გზაჯვარედინი გადაამოწმა.',
+ c3:'Greedy ყველაზე ნაკლებს ეძებს ({gs} გზაჯვარედინი), მაგრამ მისი გზა {gmin} წთ გრძელდება.',
+ c4:'საცობი: ცენტრის გზები 2.5-ჯერ უფრო ნელია. უსწრაფესი გზა: {a} → {b} წთ.',
+ c5:'ერთ გზას ვბლოკავთ. მარშრუტი ახალ გზას პოულობს: {b} წთ.',
+ c5x:'ერთ გზას ვბლოკავთ.',
+ c6:'სასწრაფოები: ორი შემთხვევა, გამოძახების რიგითობით. ჯამში {g} წთ.',
+ c7:'ოპტიმალური განაწილება ორივეს {o} წთ-ში ემსახურება.',
+ c8:'ვუყუროთ, როგორ მიდიან სასწრაფოები.'},
 en:{title:'Tbilisi Smart Router',routes:'Routes',ambulance:'Ambulance',streets:'Real streets',simple:'Simplified',
  rush:'Rush hour',block:'Block roads',reset:'Reset',from:'From',to:'To',swap:'Swap start and destination',race:'▶ Race',skip:'■ Finish',
  alg:'Algorithm',seen:'Searched',km:'km',min:'min',noPath:'No route',fastest:'★ Fastest route',fewest:'⚡ Least searching',
  tapAlg:'Tap an algorithm to see it alone',showAll:'Show all',point:'Map point',blockHint:'Click a road to block or unblock it',unblock:'Unblock all',
  addInc:'Tap the map to add an emergency',full:'4 emergencies maximum',send:'Dispatch from',nearA:'Closest in a straight line is',nearB:', but this one is faster.',
  station:'Station',opt:'Optimal',order:'Click order',saves:'Optimal saves',same:'Both give the same time',moreServed:'Optimal reaches more emergencies',
- clear:'Clear all',remove:'Remove',unreached:'Not reached',noStation:'No station can reach it'}
+ clear:'Clear all',remove:'Remove',unreached:'Not reached',noStation:'No station can reach it',
+ demo:'▶ Demo',demoStop:'■ Stop',link:'Copy link',copied:'Link copied',theme:'Theme: auto / light / dark',
+ weight:'A* weight',wHint:'0 = UCS · 1 = A* · higher acts more like Greedy',disp:'▶ Dispatch',dispStop:'■ Stop',
+ c1:'Five algorithms race from Dighomi to the Airport on real Tbilisi streets.',
+ c2:'UCS and A* both find the fastest route ({min} min). A* searched {pct}% fewer junctions.',
+ c3:'Greedy searches the least ({gs} junctions), but its route takes {gmin} min.',
+ c4:'Rush hour: central roads are 2.5× slower. Fastest trip: {a} → {b} min.',
+ c5:'Block one road and the route adapts: {b} min.',
+ c5x:'Block one road.',
+ c6:'Ambulances: two emergencies, answered in click order. Total {g} min.',
+ c7:'The optimal assignment answers both in {o} min.',
+ c8:'Watch the ambulances go.'}
 };
 
 /* ---------- state ---------- */
-let mode='route',rush=false,blk=false,end='a',focus=null,show='best',step=Infinity,timer=null,RS={},plan='opt',EM=null,full=false;
+let mode='route',rush=false,blk=false,end='a',focus=null,show='best',step=Infinity,timer=null,RS={},plan='opt',EM=null,full=false,amb=null,demoRun=0,capKey=null;
 const $=id=>document.getElementById(id);
 let lang='ka';try{if(localStorage.getItem('lang')=='en')lang='en'}catch(_){}
 const T=k=>I18N[lang][k];
+const fmt=(s,v={})=>s.replace(/\{(\w+)\}/g,(_,k)=>v[k]);
+const algName=a=>a=='astar'&&AW!=1?`A* ×${AW}`:AL[a];
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- graphs ---------- */
 const rad=x=>x*Math.PI/180;
 function km2(a,b){const dl=rad(b[0]-a[0]),dn=rad(b[1]-a[1]);const x=Math.sin(dl/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 function makeGraph(real,pos,edges){
- const g={real,pos,edges,adj:pos.map(()=>[]),vmax:Math.max(...edges.map(e=>e.v)),incs:[]};
- edges.forEach((e,i)=>{e.i=i;e.t=e.km/e.v*60;e.x=false;g.adj[e.a].push([e.b,e]);if(!e.one)g.adj[e.b].push([e.a,e])});
+ const n=pos.length,g={real,pos,edges,n,vmax:Math.max(...edges.map(e=>e.v)),incs:[]};
+ // roads as flat arrays: the roads leaving node u are off[u]..off[u+1]-1, in road order
+ const off=new Int32Array(n+1);
+ edges.forEach((e,i)=>{e.i=i;e.t=e.km/e.v*60;e.x=false;off[e.a+1]++;if(!e.one)off[e.b+1]++});
+ for(let i=0;i<n;i++)off[i+1]+=off[i];
+ const fill=off.slice(0,n),to=new Int32Array(off[n]),ed=new Int32Array(off[n]);
+ edges.forEach((e,i)=>{let k=fill[e.a]++;to[k]=e.b;ed[k]=i;if(!e.one){k=fill[e.b]++;to[k]=e.a;ed[k]=i}});
+ g.off=off;g.to=to;g.ed=ed;
+ g.tm=Float64Array.from(edges,e=>e.t);g.jam=Uint8Array.from(edges,e=>e.jam?1:0);
+ g.lat=Float64Array.from(pos,p=>p[0]);g.lon=Float64Array.from(pos,p=>p[1]);g.cosl=Float64Array.from(pos,p=>Math.cos(rad(p[0])));
+ // scratch space shared by searches
+ g.d=new Float64Array(n);g.cl=new Uint8Array(n);g.h=new Float64Array(n);
+ g.hk=new Float64Array(to.length+2);g.hs=new Float64Array(to.length+2);g.hv=new Int32Array(to.length+2);
+ g.q=new Int32Array(to.length+2);
  return g;
 }
 // simplified graph: road length is the straight line times 1.25
@@ -862,44 +917,49 @@ let G=SGR;
 const ROM='a b g d e v z t i k’ l m n o p’ zh r s t’ u p k gh q’ sh ch ts dz ts’ ch’ kh j h'.split(' ');
 const romanise=x=>x.replace(/[ა-ჰ]+/g,w=>{const r=[...w].map(c=>ROM[c.charCodeAt(0)-0x10d0]).join('');return r[0].toUpperCase()+r.slice(1)});
 const placeName=i=>lang=='en'?NEN[i]:N[i][0];
+// street names at each junction, built once per graph
+function streetsAt(g,n){if(!g.nn){g.nn=new Map();for(const e of g.edges)if(e.name)for(const v of [e.a,e.b]){const l=g.nn.get(v);l?l.push(e.name):g.nn.set(v,[e.name])}}return g.nn.get(n)||[]}
 function nm(n){
  if(G.pidx.has(n))return placeName(G.pidx.get(n));
- for(const e of G.edges)if((e.a==n||e.b==n)&&e.name){const [ka,en]=RG.names[e.name];const x=lang=='en'?en||romanise(ka):ka||en;if(x)return x}
+ for(const id of streetsAt(G,n)){const [ka,en]=RG.names[id];const x=lang=='en'?en||romanise(ka):ka||en;if(x)return x}
  return T('point');
 }
 
 /* ---------- search ---------- */
 const isJam=e=>rush&&e.jam;
 const cost=e=>e.t*(isJam(e)?2.5:1);
-function heap(){const h=[];let seq=0;const lt=(x,y)=>x[0]<y[0]||(x[0]==y[0]&&x[1]<y[1]);
- return{get size(){return h.length},
- push(f,v){let i=h.length;h.push([f,seq++,v]);while(i){const p=(i-1)>>1;if(!lt(h[i],h[p]))break;[h[i],h[p]]=[h[p],h[i]];i=p}},
- pop(){const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){let m=i;for(const c of [2*i+1,2*i+2])if(c<h.length&&lt(h[c],h[m]))m=c;if(m==i)break;[h[i],h[m]]=[h[m],h[i]];i=m}}return top[2]}}}
-// par[v] = [previous node, road used]; order = nodes in the order they were examined
+// pn[v], pe[v] = previous node and road used to reach v; order = nodes in the order they were examined
+let AW=1; // A* weight: 0 acts like UCS, 1 is A*, larger leans towards Greedy
 function search(a,s,t){
- const g=G,par={},d={[s]:0},order=[];
+ const g=G,n=g.n,off=g.off,to=g.to,ed=g.ed,E=g.edges,tm=g.tm,jam=g.jam,pn=new Int32Array(n).fill(-1),pe=new Int32Array(n).fill(-1),order=[],jm=rush;
  if(a=='bfs'||a=='dfs'){
-  const q=[s],vis=new Set([s]),seen=new Set();let head=0;
-  while(a=='bfs'?head<q.length:q.length){const u=a=='bfs'?q[head++]:q.pop();
-   if(a=='dfs'){if(seen.has(u))continue;seen.add(u)}
+  const q=g.q,seen=g.cl.fill(0);let head=0,tail=0;q[tail++]=s;if(a=='bfs')seen[s]=1;
+  while(a=='bfs'?head<tail:tail){const u=a=='bfs'?q[head++]:q[--tail];
+   if(a=='dfs'){if(seen[u])continue;seen[u]=1}
    order.push(u);if(u==t)break;
-   for(const [v,e] of g.adj[u]){if(e.x)continue;
-    if(a=='bfs'){if(!vis.has(v)){vis.add(v);par[v]=[u,e];q.push(v)}}
-    else if(!seen.has(v)){par[v]=[u,e];q.push(v)}}}
+   for(let k=off[u],z=off[u+1];k<z;k++){const v=to[k];if(E[ed[k]].x)continue;
+    if(a=='bfs'){if(!seen[v]){seen[v]=1;pn[v]=u;pe[v]=ed[k];q[tail++]=v}}
+    else if(!seen[v]){pn[v]=u;pe[v]=ed[k];q[tail++]=v}}}
  }else{
   // the A* estimate uses the fastest speed in the graph, so it never overstates the time
-  const dist=n=>km2(g.pos[n],g.pos[t]);
-  const f=n=>a=='ucs'?d[n]:a=='greedy'?dist(n):d[n]+dist(n)/g.vmax*60,open=heap(),cl=new Set();open.push(f(s),s);
-  while(open.size){const u=open.pop();if(cl.has(u))continue;cl.add(u);order.push(u);if(u==t)break;
-   for(const [v,e] of g.adj[u]){if(e.x||cl.has(v))continue;const nd=d[u]+cost(e);
-    if(a=='greedy'){if(!(v in d)){d[v]=nd;par[v]=[u,e];open.push(f(v),v)}}
-    else if(!(v in d)||nd<d[v]){d[v]=nd;par[v]=[u,e];open.push(f(v),v)}}}
+  const d=g.d.fill(Infinity),cl=g.cl.fill(0),hh=g.h.fill(-1),hk=g.hk,hs=g.hs,hv=g.hv,vm=g.vmax,lat=g.lat,lon=g.lon,cosl=g.cosl;
+  const tl=lat[t],tn=lon[t],tc=cosl[t];
+  const dist=v=>{let h=hh[v];if(h<0){const dl=rad(tl-lat[v]),dn=rad(tn-lon[v]);h=hh[v]=12742*Math.asin(Math.sqrt(Math.sin(dl/2)**2+cosl[v]*tc*Math.sin(dn/2)**2))}return h};
+  const f=a=='ucs'?v=>d[v]:a=='greedy'?dist:v=>d[v]+AW*dist(v)/vm*60;
+  let hn=0,sq=0;
+  const push=(key,v)=>{let i=hn++;while(i){const p=(i-1)>>1;if(!(key<hk[p]))break;hk[i]=hk[p];hs[i]=hs[p];hv[i]=hv[p];i=p}hk[i]=key;hs[i]=sq++;hv[i]=v};
+  const pop=()=>{const top=hv[0];hn--;if(hn){const lk=hk[hn],ls=hs[hn],lv=hv[hn];let i=0;for(;;){let c=2*i+1;if(c>=hn)break;if(c+1<hn&&(hk[c+1]<hk[c]||(hk[c+1]==hk[c]&&hs[c+1]<hs[c])))c++;if(!(hk[c]<lk||(hk[c]==lk&&hs[c]<ls)))break;hk[i]=hk[c];hs[i]=hs[c];hv[i]=hv[c];i=c}hk[i]=lk;hs[i]=ls;hv[i]=lv}return top};
+  d[s]=0;push(f(s),s);
+  while(hn){const u=pop();if(cl[u])continue;cl[u]=1;order.push(u);if(u==t)break;
+   for(let k=off[u],z=off[u+1];k<z;k++){const v=to[k],i=ed[k];if(E[i].x||cl[v])continue;const nd=d[u]+tm[i]*(jm&&jam[i]?2.5:1);
+    if(a=='greedy'){if(d[v]===Infinity){d[v]=nd;pn[v]=u;pe[v]=i;push(f(v),v)}}
+    else if(nd<d[v]){d[v]=nd;pn[v]=u;pe[v]=i;push(f(v),v)}}}
  }
- return{order,par};
+ return{order,pn,pe};
 }
 function run(a,from,to){
- const r=search(a,from,to);r.ok=r.order.includes(to);r.pe=new Set();r.edges=[];r.way=[];r.km=0;r.min=0;
- if(r.ok){let c=to;while(c!==from){const [u,e]=r.par[c];r.edges.unshift(e);r.way.unshift([e,u]);r.pe.add(e.i);r.km+=e.km;r.min+=cost(e);c=u}}
+ const r=search(a,from,to);r.ok=r.order[r.order.length-1]===to;r.pe_=r.pe;r.pe=new Set();r.edges=[];r.way=[];r.km=0;r.min=0;
+ if(r.ok){let c=to;while(c!==from){const u=r.pn[c],e=G.edges[r.pe_[c]];r.edges.unshift(e);r.way.unshift([e,u]);r.pe.add(e.i);r.km+=e.km;r.min+=cost(e);c=u}}
  return r;
 }
 
@@ -964,7 +1024,7 @@ function paint(cv,list,color,width,off=0,alpha=1,joined=false){
  if(joined)trace(ctx,screen(list),off);else for(const r of list)trace(ctx,screen([r]),off);
  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.lineCap=ctx.lineJoin='round';ctx.stroke();ctx.globalAlpha=1;
 }
-function trailSlice(r,from,to){const o=[];for(let i=from;i<to;i++){const p=r.par[r.order[i]];if(p)o.push([p[1],p[0]])}return o}
+function trailSlice(r,from,to){const o=[];for(let i=from;i<to;i++){const v=r.order[i],u=r.pn[v];if(u>=0)o.push([G.edges[r.pe_[v]],u])}return o}
 const visible=()=>focus?[focus]:ALGS;
 const lane=(a,gap)=>focus?0:(ALGS.indexOf(a)-2)*gap;
 const done=a=>show!='run'||step>=RS[a].order.length;
@@ -990,11 +1050,15 @@ function drawRoutes(){
  for(const a of visible())if(done(a)&&RS[a].ok)paint(routeCv,RS[a].way,css('--s-'+a),focus?6:3.4,lane(a,3.4),1,true);
 }
 function drawSearch(){sizeCanvas(trailCv);drawn={};drawTrails();drawRoutes();drawHeads()}
+const headM={};
 function drawHeads(){
- heads.clearLayers();
- if(mode!='route'||show!='run')return;
- for(const a of visible()){const r=RS[a];if(done(a)||!step)continue;
-  L.marker(G.pos[r.order[step-1]],{icon:L.divIcon({className:'head',html:`<span style="background:var(--s-${a})">${LETTER[a]}</span>`,iconSize:[22,22]}),interactive:false,zIndexOffset:2000}).addTo(heads)}
+ for(const a of ALGS){
+  const r=RS[a],on=mode=='route'&&show=='run'&&visible().includes(a)&&!done(a)&&step;
+  if(!on){if(headM[a]){heads.removeLayer(headM[a]);delete headM[a]}continue}
+  const ll=G.pos[r.order[step-1]];
+  if(headM[a])headM[a].setLatLng(ll);
+  else headM[a]=L.marker(ll,{icon:L.divIcon({className:'head',html:`<span style="background:var(--s-${a})">${LETTER[a]}</span>`,iconSize:[22,22]}),interactive:false,zIndexOffset:2000}).addTo(heads);
+ }
 }
 function drawStreets(){
  const E=G.edges,g=list=>list.map(e=>e.geom);
@@ -1009,15 +1073,16 @@ function label(m,text,always,n){
  const boxed=always==='box',left=!boxed&&!G.real&&(n==5||n==7); // two crowded simplified labels go left
  m.bindTooltip(text,{permanent:!!always,direction:boxed?'auto':left?'left':'right',offset:[boxed?0:left?-6:6,0],className:G.real||boxed?'':'plain'});
 }
+const incM=[];
 function drawMarkers(){
- marks.clearLayers();
+ marks.clearLayers();incM.length=0;
  const em=mode=='emerg',taken=new Set(em?G.incs:[G.s,G.t]),zoomed=lm.getZoom()>=13;
  for(const n of G.places){
   if(taken.has(n))continue;
   const station=em&&G.st.includes(n),m=station?pin(n,'station','+',22,{z:500}):pin(n,'dot','',12);
   label(m,nm(n),!G.real||zoomed,n);m.on('click',ev=>blk?onMapClick(ev):clickNode(n));
  }
- if(em)G.incs.forEach((n,k)=>{const m=pin(n,'inc',G.incs.length>1?k+1:'!',26,{style:'background:'+ICOL[k],z:1000});label(m,nm(n),'box');m.on('click',()=>clickNode(n))});
+ if(em)G.incs.forEach((n,k)=>{const m=incM[k]=pin(n,'inc',amb&&amb.arr.has(k)?'✓':G.incs.length>1?k+1:'!',26,{style:'background:'+ICOL[k],z:1000});label(m,nm(n),'box');m.on('click',()=>clickNode(n))});
  else [['a',G.s],['b',G.t]].forEach(([k,n])=>{
   const m=pin(n,'end '+k+(end==k?' on':''),k.toUpperCase(),28,{z:1000,drag:true,key:'pin-'+k});label(m,nm(n),'box');
   m.on('click',()=>{end=k;render()});
@@ -1054,11 +1119,11 @@ function fillSelect(el,n){
  el.innerHTML=(custom?`<option value="c" selected>${nm(n)}</option>`:'')+N.map((_,i)=>[placeName(i),i]).sort((a,b)=>a[0].localeCompare(b[0],lang)).map(([x,i])=>`<option value="${i}"${G.places[i]==n?' selected':''}>${x}</option>`).join('');
 }
 function table(){
- const ok=ALGS.filter(a=>RS[a].ok),finished=show!='run';
+ const ok=ALGS.filter(a=>RS[a].ok),finished=show!='run',mx=Math.max(...ALGS.map(a=>RS[a].order.length));
  const minT=Math.min(...ok.map(a=>RS[a].min)),minS=Math.min(...ok.map(a=>RS[a].order.length));
  $('tbl').innerHTML=`<tr><th>${T('alg')}</th><th>${T('seen')}</th><th>${T('km')}</th><th>${T('min')}</th></tr>`+ALGS.map(a=>{
   const r=RS[a],d=done(a),tags=finished&&r.ok?(r.min-minT<.05?`<em class="good">${T('fastest')}</em>`:'')+(r.order.length==minS?`<em>${T('fewest')}</em>`:''):'';
-  return`<tr data-a="${a}" class="${focus==a?'sel':focus?'dim':''}"><td><button class="alg" aria-pressed="${focus==a}"><i style="background:var(--s-${a})"></i>${AL[a]}</button>${tags}</td><td>${Math.min(step,r.order.length)}</td>`+
+  return`<tr data-a="${a}" class="${focus==a?'sel':focus?'dim':''}"><td><button class="alg" aria-pressed="${focus==a}"><i style="background:var(--s-${a})"></i>${algName(a)}</button>${tags}</td><td class="sn" style="--c:var(--s-${a});--p:${(Math.min(step,r.order.length)/mx*100).toFixed(1)}%">${Math.min(step,r.order.length)}</td>`+
   (!d?'<td>…</td><td>…</td>':r.ok?`<td>${r.km.toFixed(1)}</td><td><b>${r.min.toFixed(1)}</b></td>`:`<td colspan="2" class="bad">${T('noPath')}</td>`)+'</tr>'}).join('');
  $('thint').innerHTML=focus?`<button class="link" id="all">${T('showAll')}</button>`:T('tapAlg');
 }
@@ -1066,6 +1131,7 @@ function routePanel(){
  fillSelect($('sA'),G.s);fillSelect($('sB'),G.t);
  for(const [id,k] of [['pA','a'],['pB','b']])$(id).classList.toggle('on',end==k);
  $('go').textContent=T(show=='run'?'skip':'race');
+ $('aw').value=AW;$('wv').textContent=AW.toFixed(1);
  table();
 }
 const x=(n)=>`<button class="x" data-x="${n}" aria-label="${T('remove')}" title="${T('remove')}">×</button>`;
@@ -1073,7 +1139,7 @@ function emPanel(){
  const box=$('emUI'),incs=G.incs;
  if(!incs.length){box.innerHTML=`<p class="lead">${T('addInc')}</p>`;return}
  const warn=full?`<p class="bad">${T('full')}</p>`:'';
- const foot=`<button id="clr">${T('clear')}</button>`;
+ const foot=`<div class="bar"><button id="disp" class="on">${T(amb&&!amb.done?'dispStop':'disp')}</button><button id="clr">${T('clear')}</button></div>`;
  if(incs.length==1){
   const s=EM.single,head=`<div class="item"><i class="dot" style="background:${ICOL[0]}">!</i><span>${nm(incs[0])}</span>${x(incs[0])}</div>`;
   if(!s){box.innerHTML=head+`<p class="lead bad">${T('noStation')}</p>`+foot;return}
@@ -1100,12 +1166,12 @@ function panel(){
 function render(){panel();drawStreets();drawMarkers();drawSearch()}
 
 /* ---------- actions ---------- */
-function stop(){clearInterval(timer);timer=null}
+function stop(){clearInterval(timer);timer=null;stopAmb()}
 // recalculate the visible tab after anything changes
 function refresh(){
  stop();show='best';step=Infinity;
  if(mode=='route'){RS={};for(const a of ALGS)RS[a]=run(a,G.s,G.t)}else emerg();
- render();
+ render();syncHash();
 }
 function finish(){stop();show='all';step=Infinity;panel();drawSearch()}
 function race(){
@@ -1133,11 +1199,12 @@ function clickNode(n){
 }
 function setMode(m){mode=m;full=false;focus=null;refresh()}
 function setGraph(g){G=g;full=false;focus=null;end='a';refresh()}
-function reset(){for(const g of [SG,SGR]){g.edges.forEach(e=>e.x=false);g.s=g.places[0];g.t=g.places[13];g.incs=[]}rush=blk=full=false;end='a';focus=null;plan='opt';fit();refresh()}
+function reset(){for(const g of [SG,SGR]){g.edges.forEach(e=>e.x=false);g.s=g.places[0];g.t=g.places[13];g.incs=[]}rush=blk=full=false;AW=1;end='a';focus=null;plan='opt';fit();refresh()}
 function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch(_){}
  document.documentElement.lang=l;document.title=T('title');
  document.querySelectorAll('[data-i]').forEach(el=>el.textContent=T(el.dataset.i));
  for(const [id,k] of [['swap','swap'],['sA','from'],['sB','to'],['pA','from'],['pB','to']]){$(id).title=T(k);$(id).setAttribute('aria-label',T(k))}
+ $('link').title=T('link');$('link').setAttribute('aria-label',T('link'));demoLabel();themeLabel();if(capKey)caption(...capKey);
  for(const [id,v] of [['lKa','ka'],['lEn','en']]){$(id).classList.toggle('on',l==v);$(id).setAttribute('aria-pressed',l==v)}
  render();
 }
@@ -1160,13 +1227,141 @@ $('routeUI').addEventListener('click',e=>{
 $('emUI').onclick=e=>{
  const del=e.target.closest('[data-x]'),p=e.target.closest('[data-p]');
  if(del)clickNode(+del.dataset.x);
- else if(p){plan=p.dataset.p;panel();drawRoutes()}
+ else if(p){plan=p.dataset.p;stopAmb();panel();drawMarkers();drawRoutes();syncHash()}
+ else if(e.target.closest('#disp'))ambulate()
  else if(e.target.closest('#clr')){G.incs=[];full=false;refresh()}
 };
+/* ---------- ambulance animation ---------- */
+const ambL=L.layerGroup().addTo(lm),SEC_PER_MIN=1.2;
+// the route as points with the minute at which an ambulance passes each one
+function ambPath(r){
+ const pts=[],cum=[];let t=0;
+ for(const [e,from] of r.way){
+  const geom=e.a==from?e.geom:e.geom.slice().reverse(),c=cost(e),seg=[];let len=0;
+  for(let i=1;i<geom.length;i++){const l=km2(geom[i-1],geom[i]);seg.push(l);len+=l}
+  if(!pts.length){pts.push(geom[0]);cum.push(t)}
+  let along=0;
+  for(let i=1;i<geom.length;i++){along+=seg[i-1];pts.push(geom[i]);cum.push(t+(len?c*along/len:c))}
+  t+=c;
+ }
+ return{pts,cum,total:t};
+}
+function ambAt(p,m){
+ const n=p.pts.length;if(m>=p.total||n<2)return p.pts[n-1];
+ let i=1;while(i<n-1&&p.cum[i]<m)i++;
+ const t0=p.cum[i-1],t1=p.cum[i],f=t1>t0?(m-t0)/(t1-t0):1,a=p.pts[i-1],b=p.pts[i];
+ return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+}
+const ambRuns=()=>!EM?[]:G.incs.length==1?(EM.single?[{k:0,r:EM.single.best.r}]:[]):EM[plan].pick.map((st,k)=>st!=null?{k,r:EM.M[k][st]}:null).filter(Boolean);
+const clockText=m=>`${Math.floor(m)}:${String(Math.floor(m%1*60)).padStart(2,'0')}`;
+function tick(k){const el=incM[k]&&incM[k].getElement();if(el&&el.firstChild)el.firstChild.textContent='✓'}
+function stopAmb(){if(!amb)return;cancelAnimationFrame(amb.raf);amb=null;ambL.clearLayers();$('clock').hidden=true;if(mode=='emerg')drawMarkers()}
+function ambulate(){
+ if(amb&&!amb.done){stopAmb();panel();return}
+ stopAmb();
+ const runs=ambRuns();if(!runs.length)return;
+ const paths=runs.map(x=>({k:x.k,p:ambPath(x.r)})),total=Math.max(...paths.map(x=>x.p.total));
+ amb={raf:0,done:false,arr:new Set()};
+ const marks_=paths.map(x=>L.marker(x.p.pts[0],{icon:L.divIcon({className:'mk amb',html:`<span style="background:${ICOL[x.k]}">✚</span>`,iconSize:[24,24]}),interactive:false,zIndexOffset:1500}).addTo(ambL));
+ $('clock').hidden=false;
+ const t0=performance.now(),me=amb;
+ const frame=now=>{
+  if(amb!==me)return;
+  const m=still()?total:Math.min(total,(now-t0)/1000/SEC_PER_MIN);
+  paths.forEach((x,i)=>{marks_[i].setLatLng(ambAt(x.p,m));if(m>=x.p.total&&!me.arr.has(x.k)){me.arr.add(x.k);tick(x.k)}});
+  $('clock').textContent=clockText(m);
+  if(m>=total){me.done=true;panel();return}
+  me.raf=requestAnimationFrame(frame);
+ };
+ panel();me.raf=requestAnimationFrame(frame);
+}
+
+/* ---------- share link ---------- */
+function syncHash(){try{
+ const p=new URLSearchParams();p.set('g',G.real?'r':'s');if(mode=='emerg')p.set('m','e');
+ p.set('s',G.s);p.set('t',G.t);if(rush)p.set('ru','1');
+ const b=[];G.edges.forEach((e,i)=>{if(e.x)b.push(i)});if(b.length)p.set('b',b.join('.'));
+ if(G.incs.length)p.set('i',G.incs.join('.'));if(plan!='opt')p.set('p',plan);if(AW!=1)p.set('w',AW);p.set('l',lang);
+ history.replaceState(null,'','#'+p);
+}catch(_){}}
+// values from a link are checked before use
+function applyHash(){
+ const p=new URLSearchParams(location.hash.slice(1));if(!p.has('g'))return;
+ const int=(v,n)=>/^\d+$/.test(v||'')&&+v<n?+v:null;
+ G=p.get('g')=='s'?SG:SGR;if(p.get('m')=='e')mode='emerg';
+ const s=int(p.get('s'),G.n),t=int(p.get('t'),G.n);if(s!=null&&t!=null&&s!=t){G.s=s;G.t=t}
+ rush=p.get('ru')=='1';
+ (p.get('b')||'').split('.').forEach(v=>{const i=int(v,G.edges.length);if(i!=null)G.edges[i].x=true});
+ G.incs=[...new Set((p.get('i')||'').split('.').map(v=>int(v,G.n)).filter(v=>v!=null))].slice(0,MAXINC);
+ if(p.get('p')=='greedy')plan='greedy';
+ const w=parseFloat(p.get('w'));if(w>=0&&w<=5)AW=Math.round(w*2)/2;
+ if(['ka','en'].includes(p.get('l')))lang=p.get('l');
+}
+let toastT=0;
+function toast(x){const el=$('toast');el.textContent=x;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2200)}
+$('link').onclick=async()=>{
+ syncHash();const u=location.href;
+ try{await navigator.clipboard.writeText(u)}catch(_){const ta=document.createElement('textarea');ta.value=u;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}
+ toast(T('copied'));
+};
+
+/* ---------- theme ---------- */
+const THEME_ICON={auto:'🌓',light:'☀️',dark:'🌙'},THEMES=['auto','light','dark'];
+let theme='auto';try{const t=localStorage.getItem('theme');if(THEMES.includes(t))theme=t}catch(_){}
+function setTheme(t){
+ theme=t;try{localStorage.setItem('theme',t)}catch(_){}
+ if(t=='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;
+ themeLabel();
+}
+function themeLabel(){const b=$('theme');b.textContent=THEME_ICON[theme];b.title=T('theme');b.setAttribute('aria-label',T('theme'))}
+$('theme').onclick=()=>setTheme(THEMES[(THEMES.indexOf(theme)+1)%3]);
+
+/* ---------- guided demo ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function caption(k,v){capKey=[k,v];$('capT').textContent=fmt(T(k),v);$('cap').hidden=false}
+function demoLabel(){const b=$('demo');b.textContent=T(demoRun?'demoStop':'demo');b.classList.toggle('on',!!demoRun);$('capX').textContent=T('demoStop')}
+function endDemo(){demoRun=0;capKey=null;document.body.classList.remove('demo');$('cap').hidden=true;demoLabel()}
+async function demo(){
+ if(demoRun){endDemo();return}
+ const id=++demoRun,live=()=>demoRun==id;
+ const wait=async ms=>{const t=Date.now();while(live()&&Date.now()-t<ms)await sleep(80);if(!live())throw 0};
+ const until=async f=>{while(live()&&f())await sleep(80);if(!live())throw 0};
+ const f1=x=>x.toFixed(1),place=name=>G.places[NEN.indexOf(name)];
+ document.body.classList.add('demo');demoLabel();
+ try{
+  setMode('route');setGraph(SGR);reset();
+  caption('c1');await wait(2200);
+  race();await until(()=>timer);
+  const ucs=RS.ucs,as=RS.astar,gr=RS.greedy;
+  caption('c2',{min:f1(as.min),pct:Math.round((1-as.order.length/ucs.order.length)*100)});await wait(5000);
+  focus='greedy';table();drawSearch();caption('c3',{gs:gr.order.length,gmin:f1(gr.min)});await wait(5000);
+  focus=null;
+  const before=as.min;rush=true;refresh();caption('c4',{a:f1(before),b:f1(RS.astar.min)});await wait(5000);
+  // block a long road on the route that still leaves a detour
+  const t0=RS.astar.min;let cut=null;
+  for(const e of RS.astar.edges.slice().sort((a,b)=>b.km-a.km).slice(0,12)){
+   e.x=true;const r=run('astar',G.s,G.t);e.x=false;
+   if(r.ok&&r.min>t0+.3&&(!cut||r.min<cut.min))cut={e,min:r.min};
+   if(cut&&cut.min<t0*1.8)break}
+  if(cut){cut.e.x=true;refresh();caption('c5',{b:f1(RS.astar.min)})}else caption('c5x');
+  await wait(5000);
+  G.edges.forEach(e=>e.x=false);rush=false;setMode('emerg');
+  G.incs=[place('Vera'),place('Rustaveli')];plan='greedy';refresh();
+  caption('c6',{g:f1(EM.greedy.total)});await wait(5000);
+  plan='opt';stopAmb();panel();drawMarkers();drawRoutes();syncHash();caption('c7',{o:f1(EM.opt.total)});await wait(4000);
+  caption('c8');ambulate();await until(()=>amb&&!amb.done);await wait(2500);
+ }catch(_){}
+ finally{if(demoRun==id)endDemo()}
+}
+$('demo').onclick=demo;$('capX').onclick=endDemo;
+addEventListener('keydown',e=>{if(e.key=='Escape'&&demoRun)endDemo()});
+$('aw').oninput=e=>{AW=+e.target.value;refresh()};
+
 // redraw when the colour theme changes
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);
 new MutationObserver(render).observe(document.documentElement,{attributeFilter:['data-theme']});
-RS={};for(const a of ALGS)RS[a]=run(a,G.s,G.t);
+applyHash();setTheme(theme);
+if(mode=='route'){RS={};for(const a of ALGS)RS[a]=run(a,G.s,G.t)}else emerg();
 setLang(lang);
 
 </script></body></html>
