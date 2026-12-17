@@ -1,0 +1,176 @@
+{
+  "meta": {
+    "trips": 2000,
+    "seed": 2026,
+    "junctions": 2353,
+    "roads": 3413,
+    "subset_trips": 500,
+    "dispatch_sets_per_size": 150
+  },
+  "algorithms": {
+    "bfs": {
+      "expanded_median": 1195.0,
+      "expanded_p25": 589.0,
+      "expanded_p75": 1795.25,
+      "extra_pct_median": 18.413311719300076,
+      "extra_pct_mean": 29.422433711195502,
+      "optimal_share": 0.1465
+    },
+    "dfs": {
+      "expanded_median": 1162.5,
+      "expanded_p25": 593.0,
+      "expanded_p75": 1750.25,
+      "extra_pct_median": 1077.662554414934,
+      "extra_pct_mean": 1679.1018641074372,
+      "optimal_share": 0.0065
+    },
+    "ucs": {
+      "expanded_median": 1199.0,
+      "expanded_p25": 604.75,
+      "expanded_p75": 1773.25,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    },
+    "greedy": {
+      "expanded_median": 69.0,
+      "expanded_p25": 44.0,
+      "expanded_p75": 99.0,
+      "extra_pct_median": 34.308558057382314,
+      "extra_pct_mean": 41.543216332414275,
+      "optimal_share": 0.097
+    },
+    "astar": {
+      "expanded_median": 627.0,
+      "expanded_p25": 243.0,
+      "expanded_p75": 1130.25,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    }
+  },
+  "algorithms_rush": {
+    "bfs": {
+      "expanded_median": 1166.0,
+      "expanded_p25": 568.0,
+      "expanded_p75": 1777.25,
+      "extra_pct_median": 16.903920829468234,
+      "extra_pct_mean": 25.167188842354026,
+      "optimal_share": 0.154
+    },
+    "dfs": {
+      "expanded_median": 1181.5,
+      "expanded_p25": 597.75,
+      "expanded_p75": 1751.75,
+      "extra_pct_median": 1081.8463137797683,
+      "extra_pct_mean": 1773.0799977199267,
+      "optimal_share": 0.006
+    },
+    "ucs": {
+      "expanded_median": 1108.5,
+      "expanded_p25": 563.5,
+      "expanded_p75": 1784.75,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    },
+    "greedy": {
+      "expanded_median": 67.5,
+      "expanded_p25": 44.0,
+      "expanded_p75": 101.0,
+      "extra_pct_median": 31.531547615349208,
+      "extra_pct_mean": 40.00075690269747,
+      "optimal_share": 0.1
+    },
+    "astar": {
+      "expanded_median": 677.0,
+      "expanded_p25": 260.75,
+      "expanded_p75": 1292.25,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    }
+  },
+  "astar_weight": [
+    {
+      "weight": 0,
+      "searched_pct_of_ucs": 100.0,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    },
+    {
+      "weight": 0.5,
+      "searched_pct_of_ucs": 77.34604268563805,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    },
+    {
+      "weight": 1,
+      "searched_pct_of_ucs": 56.78776097595001,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    },
+    {
+      "weight": 1.5,
+      "searched_pct_of_ucs": 34.71400101763908,
+      "extra_pct_mean": 0.3036802692130041,
+      "optimal_share": 0.832
+    },
+    {
+      "weight": 2,
+      "searched_pct_of_ucs": 20.64947598568213,
+      "extra_pct_mean": 2.6089947991696025,
+      "optimal_share": 0.544
+    },
+    {
+      "weight": 2.5,
+      "searched_pct_of_ucs": 12.753667900726725,
+      "extra_pct_mean": 5.6168766152045615,
+      "optimal_share": 0.406
+    },
+    {
+      "weight": 3,
+      "searched_pct_of_ucs": 9.879438147154683,
+      "extra_pct_mean": 9.523716395278566,
+      "optimal_share": 0.324
+    },
+    {
+      "weight": 4,
+      "searched_pct_of_ucs": 8.150394508948619,
+      "extra_pct_mean": 16.072190182103775,
+      "optimal_share": 0.256
+    },
+    {
+      "weight": 5,
+      "searched_pct_of_ucs": 7.544153703553911,
+      "extra_pct_mean": 20.483705394210116,
+      "optimal_share": 0.184
+    }
+  ],
+  "rush_hour": {
+    "trips_slower_share": 0.584,
+    "extra_pct_median_when_slower": 45.141260962550156,
+    "extra_pct_max": 150.00000000000009,
+    "astar_searches_less_than_ucs_pct_median": 35.96958889845789
+  },
+  "dispatch": [
+    {
+      "emergencies": 2,
+      "optimal_better_share": 0.09333333333333334,
+      "minutes_saved_median_when_better": 2.073457142857142,
+      "minutes_saved_max": 5.5109
+    },
+    {
+      "emergencies": 3,
+      "optimal_better_share": 0.21333333333333335,
+      "minutes_saved_median_when_better": 1.533974999999999,
+      "minutes_saved_max": 5.522600000000001
+    },
+    {
+      "emergencies": 4,
+      "optimal_better_share": 0.36,
+      "minutes_saved_median_when_better": 2.9711321428571438,
+      "minutes_saved_max": 12.366414285714288
+    }
+  ]
+}

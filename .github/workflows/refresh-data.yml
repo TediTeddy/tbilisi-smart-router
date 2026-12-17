@@ -1,0 +1,51 @@
+name: Refresh OpenStreetMap data
+
+# Monthly: download Tbilisi's roads again. If they changed, regenerate the test fixture and
+# the benchmark charts and open a pull request to review. Nothing changes without a merge.
+on:
+  schedule:
+    - cron: '17 4 3 * *' # 04:17 UTC on the 3rd of every month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -e ".[test,pipeline,analysis]"
+      - name: Download and rebuild street data
+        run: python pipeline/build_graph.py
+      - name: Regenerate fixture and benchmark if the roads changed
+        id: changed
+        run: |
+          if git diff --quiet src/data/streets.json; then
+            echo "roads=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "roads=yes" >> "$GITHUB_OUTPUT"
+            npm ci
+            npm run fixtures
+            pytest
+            python analysis/benchmark.py
+          fi
+      - if: steps.changed.outputs.roads == 'yes'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: data/osm-refresh
+          title: 'Refresh street data from OpenStreetMap'
+          commit-message: 'Refresh street data from OpenStreetMap'
+          body: |
+            Monthly download of Tbilisi's main roads (pipeline/build_graph.py).
+            The test fixture and the benchmark results were regenerated from the new data.
+
+            Note: junction numbers change, so share links made before this merge may point elsewhere.

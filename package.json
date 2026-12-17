@@ -1,0 +1,23 @@
+{
+  "name": "tbilisi-smart-router",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "BFS, DFS, UCS, Greedy and A* racing on Tbilisi's real road network",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:wasm": "cargo build --manifest-path wasm-core/Cargo.toml --release --target wasm32-unknown-unknown && node scripts/copy-wasm.mjs",
+    "test": "node --test tests/js/*.test.mjs",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "format": "prettier --write src scripts tests/js"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4"
+  }
+}

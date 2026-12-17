@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Test against the JS fixture
+        run: cargo test --release --manifest-path wasm-core/Cargo.toml
+      - name: Build WebAssembly
+        run: cargo build --release --manifest-path wasm-core/Cargo.toml --target wasm32-unknown-unknown
+      - uses: actions/upload-artifact@v4
+        with:
+          name: search-wasm
+          path: wasm-core/target/wasm32-unknown-unknown/release/tbilisi_router_core.wasm
+
+  python:
+    name: Python port, pipeline, benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -e ".[test,pipeline,analysis]" ruff
+      - run: ruff check .
+      - run: pytest
+      - name: Benchmark smoke test
+        run: python analysis/benchmark.py --trips 100 --dispatch-sets 10 --no-charts
+
+  web:
+    name: Web app
+    needs: rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: search-wasm
+          path: wasm-download
+      - run: mkdir -p public && cp wasm-download/tbilisi_router_core.wasm public/search.wasm
+      - name: JS tests (including the compiled Rust engine)
+        run: npm test
+      - run: npx prettier --check src scripts tests/js
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [web, python]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

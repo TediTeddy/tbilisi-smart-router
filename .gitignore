@@ -1,0 +1,11 @@
+node_modules/
+dist/
+wasm-core/target/
+public/search.wasm
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+*.graphml
+cache/
+.DS_Store

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tbilisi-router"
+version = "2.0.0"
+description = "Python port of the Tbilisi Smart Router search algorithms, plus its OpenStreetMap pipeline and benchmark"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8", "networkx>=3"]
+pipeline = ["osmnx>=2.0", "shapely>=2"]
+analysis = ["matplotlib>=3.8"]
+
+[tool.setuptools]
+packages = ["tbilisi_router"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+
+[tool.ruff]
+line-length = 200
+target-version = "py310"
+extend-exclude = ["node_modules", "wasm-core"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E731"]
