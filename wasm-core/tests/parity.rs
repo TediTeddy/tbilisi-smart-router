@@ -149,7 +149,14 @@ fn every_search_matches_javascript() {
     let (mut real, mut simple) = graphs();
     let fixture = read("tests/fixtures/parity.json");
     let cases = fixture["cases"].as_array().unwrap();
+    let classic = ["bfs", "dfs", "ucs", "greedy", "astar"];
+    let mut checked = 0;
     for c in cases {
+        // ALT, Bi-A* and Neural A* run in JavaScript only
+        if !classic.contains(&c["alg"].as_str().unwrap()) {
+            continue;
+        }
+        checked += 1;
         let g = if c["graph"] == "real" {
             &mut real
         } else {
@@ -203,7 +210,7 @@ fn every_search_matches_javascript() {
             assert!((min - c["min"].as_f64().unwrap()).abs() < 1e-9, "{what}");
         }
     }
-    assert!(cases.len() > 400);
+    assert!(checked > 400);
 }
 
 #[test]

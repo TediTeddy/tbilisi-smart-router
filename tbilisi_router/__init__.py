@@ -6,10 +6,12 @@ which the parity tests check against results recorded from the JavaScript versio
 
 from .dispatch import Plan, greedy_plan, optimal_plan
 from .graph import Edge, Graph, build_simplified, build_streets, load_graphs, load_places, load_streets
-from .search import ALGORITHMS, Route, edge_cost, run, search
+from .search import ALGORITHMS, OPTIMAL, Route, bidirectional, edge_cost, run, search
 
 __all__ = [
     "ALGORITHMS",
+    "OPTIMAL",
+    "bidirectional",
     "Edge",
     "Graph",
     "Plan",

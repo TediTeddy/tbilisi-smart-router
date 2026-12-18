@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadGraphs, fnv } from '../../scripts/data.mjs';
-import { ALGORITHMS, run } from '../../src/core/search.js';
+import { ALGORITHMS, OPTIMAL, run } from '../../src/core/search.js';
+import { dijkstra, altToTarget } from '../../src/core/landmarks.js';
 import { greedyPlan, optimalPlan } from '../../src/core/dispatch.js';
 
 const graphs = loadGraphs();
@@ -28,20 +29,39 @@ test('the JS core still matches the recorded fixture', () => {
   }
 });
 
-test('UCS and A* (weight <= 1) find routes equally fast', () => {
+test('UCS, A* (weight <= 1), ALT and Bi-A* always find equally fast routes', () => {
   for (const c of fixture.cases.filter((c) => c.alg === 'ucs')) {
-    const twin = fixture.cases.find(
+    const twins = fixture.cases.filter(
       (d) =>
-        d.alg === 'astar' &&
+        OPTIMAL.includes(d.alg) &&
         d.graph === c.graph &&
         d.s === c.s &&
         d.t === c.t &&
         d.rush === c.rush &&
-        d.weight <= 1 &&
-        String(d.blocked) === String(c.blocked),
+        String(d.blocked) === String(c.blocked) &&
+        (d.alg !== 'astar' || d.weight <= 1),
     );
-    if (twin) assert.ok(Math.abs(twin.min - c.min) < 1e-9, `${c.s}->${c.t}`);
+    assert.ok(twins.length >= 3);
+    for (const d of twins) {
+      assert.equal(d.ok, c.ok);
+      assert.ok(Math.abs(d.min - c.min) < 1e-9, `${d.alg} ${c.s}->${c.t}`);
+    }
   }
+});
+
+test('the landmark bound never overstates the real time', () => {
+  const g = graphs.real;
+  for (const t of [g.t, 5, 900, 2000]) {
+    const truth = dijkstra(g, [t], { reverse: true });
+    for (let v = 0; v < g.n; v++) assert.ok(altToTarget(g, v, t) <= truth[v] + 1e-9);
+  }
+});
+
+test('ALT and Bi-A* search far less than plain A*', () => {
+  const g = graphs.real;
+  const n = (alg) => run(g, alg, g.s, g.t).order.length;
+  assert.ok(n('alt') < n('astar') / 2);
+  assert.ok(n('bidir') < n('astar') / 2);
 });
 
 test('A* with weight 0 expands exactly what UCS expands', () => {

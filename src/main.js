@@ -9,14 +9,17 @@ import DATA from './data/places.json';
 import STREETS from './data/streets.json';
 import { I18N } from './i18n.js';
 import { km2 } from './core/geo.js';
-import { buildSimplified, buildStreets, nearestNode, START_PLACE, GOAL_PLACE } from './core/graph.js';
+import NEURAL from './data/neural-heuristic.json';
+import { buildSimplified, buildStreets, nearestNode, START_PLACE, GOAL_PLACE, TARGET_MINUTES } from './core/graph.js';
 import { ALGORITHMS as ALGS, search, run, edgeCost } from './core/search.js';
+import { attachNeural } from './core/neural.js';
+import { coverage, coverageStats, bestNewStation } from './core/coverage.js';
 import { greedyPlan, optimalPlan } from './core/dispatch.js';
 import { loadWasmEngine } from './engines/wasm.js';
 
 const P = DATA.places;
-const AL = { bfs: 'BFS', dfs: 'DFS', ucs: 'UCS', greedy: 'Greedy', astar: 'A*' };
-const LETTER = { bfs: 'B', dfs: 'D', ucs: 'U', greedy: 'G', astar: 'A*' };
+const AL = { bfs: 'BFS', dfs: 'DFS', ucs: 'UCS', greedy: 'Greedy', astar: 'A*', alt: 'ALT', bidir: 'Bi-A*', neural: 'Neural A*' };
+const LETTER = { bfs: 'B', dfs: 'D', ucs: 'U', greedy: 'G', astar: 'A*', alt: 'L', bidir: 'Bi', neural: 'N' };
 const MAXINC = 4;
 const ICOL = ['#e4572e', '#7b4fd0', '#1d8a4a', '#c2328a']; // emergency colours
 
@@ -37,6 +40,10 @@ let amb = null; // ambulance animation
 let demoRun = 0;
 let capKey = null;
 let AW = 1; // A* weight: 0 acts like UCS, 1 is A*, larger leans towards Greedy
+let cov = false; // coverage map on
+let covT = null; // minutes from the nearest station to every junction
+let sug = null; // best new station found: {node, before, after, key}
+let optRun = null; // station search in progress: {done, total, best}
 let engine = 'js';
 const ENGINES = { js: search };
 let lastMs = null;
@@ -52,8 +59,8 @@ const algName = (a) => (a == 'astar' && AW != 1 ? `A* ×${AW}` : AL[a]);
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- graphs ---------- */
-const SG = buildSimplified(DATA);
-const SGR = buildStreets(STREETS, DATA);
+const SG = attachNeural(buildSimplified(DATA), NEURAL);
+const SGR = attachNeural(buildStreets(STREETS, DATA), NEURAL);
 let G = SGR;
 
 const opts = () => ({ rush, weight: AW });
@@ -207,7 +214,7 @@ function trailSlice(r, from, to) {
   return o;
 }
 const visible = () => (focus ? [focus] : ALGS);
-const lane = (a, gap) => (focus ? 0 : (ALGS.indexOf(a) - 2) * gap);
+const lane = (a, gap) => (focus ? 0 : (ALGS.indexOf(a) - (ALGS.length - 1) / 2) * gap);
 const done = (a) => show != 'run' || step >= RS[a].order.length;
 function drawTrails() {
   if (mode != 'route' || (show == 'best' && !focus)) return;
@@ -278,11 +285,26 @@ function drawHeads() {
       }).addTo(heads);
   }
 }
+// coverage colours: 0-4, 4-8, 8-12, 12-16 and 16+ minutes from the nearest ambulance
+const COV_BINS = [4, 8, 12, 16];
+const covL = COV_BINS.concat([Infinity]).map(() => L.polyline([], { interactive: false }).addTo(lm));
+const covBin = (m) => {
+  let i = 0;
+  while (i < COV_BINS.length && m > COV_BINS[i]) i++;
+  return i;
+};
+const showCov = () => mode == 'emerg' && cov && covT;
 function drawStreets() {
   const E = G.edges;
   const g = (list) => list.map((e) => e.geom);
-  base.rd.setStyle({ color: css('--street'), weight: G.real ? 1.6 : 3, opacity: 1 }).setLatLngs(g(E.filter((e) => !isJam(e))));
-  base.jam.setStyle({ color: css('--jam'), weight: G.real ? 2.4 : 4, opacity: 1 }).setLatLngs(g(E.filter(isJam)));
+  const covOn = showCov();
+  base.rd.setStyle({ color: css('--street'), weight: G.real ? 1.6 : 3, opacity: 1 }).setLatLngs(covOn ? [] : g(E.filter((e) => !isJam(e))));
+  base.jam.setStyle({ color: css('--jam'), weight: G.real ? 2.4 : 4, opacity: 1 }).setLatLngs(covOn ? [] : g(E.filter(isJam)));
+  covL.forEach((pl, i) =>
+    pl
+      .setStyle({ color: css('--cov' + (i + 1)), weight: G.real ? 2.4 : 5, opacity: 1 })
+      .setLatLngs(covOn ? g(E.filter((e) => covBin(Math.max(covT[e.a], covT[e.b])) == i)) : []),
+  );
   base.blk
     .setStyle({ color: css('--block'), weight: 6, opacity: 1, dashArray: '5 8' })
     .setLatLngs(g(E.filter((e) => e.x)))
@@ -324,6 +346,23 @@ function drawMarkers() {
     label(m, nm(n), !G.real || zoomed, n);
     m.on('click', (ev) => (blk ? onMapClick(ev) : clickNode(n)));
   }
+  if (em) {
+    // stations that are not named places (added by the user)
+    for (const n of G.st)
+      if (!G.pidx.has(n) && !taken.has(n)) {
+        const m = pin(n, 'station', '+', 22, { z: 500 });
+        label(m, T('newSt') + ': ' + nm(n), zoomed);
+      }
+    const cand = sug ? sug.node : optRun && optRun.best != null ? optRun.best : null;
+    if (cand != null && !G.st.includes(cand)) {
+      const m = pin(cand, 'sug' + (sug ? '' : ' busy'), '★', 28, { z: 1200 });
+      if (sug) label(m, T('bestSpot') + ': ' + nm(cand), 'box');
+    }
+  } else if (focus == 'alt')
+    G.landmarks.forEach((n, k) => {
+      const m = pin(n, 'lm', 'L' + (k + 1), 22, { z: 400 });
+      label(m, T('landmark') + ' ' + (k + 1), false);
+    });
   if (em)
     G.incs.forEach((n, k) => {
       const m = (incM[k] = pin(n, 'inc', amb && amb.arr.has(k) ? '✓' : G.incs.length > 1 ? k + 1 : '!', 26, {
@@ -468,11 +507,60 @@ function routePanel() {
     $(id).classList.toggle('on', engine == k);
     $(id).setAttribute('aria-pressed', engine == k);
   }
-  $('perf').textContent = lastMs == null ? '' : fmt(T('perf'), { n: ALGS.length, ms: lastMs.toFixed(lastMs < 10 ? 2 : 1) });
+  $('perf').textContent =
+    lastMs == null
+      ? ''
+      : fmt(T('perf'), { n: ALGS.length, ms: lastMs.toFixed(lastMs < 10 ? 2 : 1) }) + (engine == 'wasm' ? ' · ' + T('engNote') : '');
   table();
 }
 const x = (n) => `<button class="x" data-x="${n}" aria-label="${T('remove')}" title="${T('remove')}">×</button>`;
+const ordinal = (k) => {
+  if (lang == 'ka') return 'მე-' + k;
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = k % 100;
+  return k + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+// coverage map, its numbers, and the search for a new station
+function covPanel() {
+  const st = cov && covT ? coverageStats(covT) : null;
+  const box3 = (label, value) => `<div class="result"><small>${label}</small><strong>${value}</strong></div>`;
+  let h = `<div class="bar"><button id="covBtn" class="${cov ? 'on' : ''}" aria-pressed="${cov}">${T('cov')}</button></div>`;
+  if (st)
+    h +=
+      `<div class="stats">` +
+      box3(T('covMean'), `${st.mean.toFixed(1)} ${T('min')}`) +
+      box3(fmt(T('covWithin'), { m: TARGET_MINUTES }), `${Math.round(st.within * 100)}%`) +
+      box3(T('covWorst'), `${covT[st.worst].toFixed(1)} ${T('min')}`) +
+      `</div><p class="hint">${T('covWorst')}: ${nm(st.worst)}</p>`;
+  if (optRun)
+    h += `<div class="prog"><i style="width:${((optRun.done / optRun.total) * 100).toFixed(1)}%"></i></div><p class="hint">${fmt(T('checking'), { i: optRun.done.toLocaleString(), n: optRun.total.toLocaleString() })}</p>`;
+  else if (sug) {
+    const [b, a] = [sug.before, sug.after];
+    h +=
+      `<div class="result"><small>${T('bestSpot')}</small><strong>★ ${nm(sug.node)}</strong>` +
+      `<span>${T('covMean')}: <b>${b.mean.toFixed(1)} → ${a.mean.toFixed(1)} ${T('min')}</b></span><br>` +
+      `<span>${fmt(T('covWithin'), { m: TARGET_MINUTES })}: <b>${Math.round(b.within * 100)}% → ${Math.round(a.within * 100)}%</b></span></div>` +
+      `<p class="hint">${fmt(T('checkedAll'), { n: G.n.toLocaleString() })}</p>` +
+      `<button id="addSt" class="primary">${T('addSt')}</button>`;
+  } else h += `<button id="optBtn" class="primary">${fmt(T('place'), { k: ordinal(G.st.length + 1) })}</button>`;
+  return `<div class="cov">${h}</div>`;
+}
 function emPanel() {
+  emIncidents();
+  $('emUI').insertAdjacentHTML('afterbegin', covPanel());
+  const lg = $('legend');
+  lg.hidden = !showCov();
+  if (!lg.hidden)
+    lg.innerHTML =
+      `<b>${T('covTitle')}</b>` +
+      COV_BINS.concat([Infinity])
+        .map((hi, i) => {
+          const lo = i ? COV_BINS[i - 1] : 0;
+          return `<span><i style="background:var(--cov${i + 1})"></i>${hi == Infinity ? lo + '+' : lo + '–' + hi} ${T('min')}</span>`;
+        })
+        .join('');
+}
+function emIncidents() {
   const box = $('emUI');
   const incs = G.incs;
   if (!incs.length) {
@@ -533,6 +621,7 @@ function panel() {
     $(id).setAttribute('aria-pressed', on);
   }
   $('banner').hidden = !blk;
+  if (mode != 'emerg') $('legend').hidden = true;
   const n = G.edges.filter((e) => e.x).length;
   $('unblock').textContent = T('unblock');
   $('unblock').hidden = !n;
@@ -564,8 +653,62 @@ function refresh() {
   step = Infinity;
   if (mode == 'route') runAll();
   else emerg();
+  updateCoverage();
   render();
   syncHash();
+}
+// the situation a coverage result belongs to; a result from another one is dropped
+const covKey = () =>
+  [
+    G.real,
+    rush,
+    G.st.join('.'),
+    G.edges
+      .filter((e) => e.x)
+      .map((e) => e.i)
+      .join('.'),
+  ].join('|');
+function updateCoverage() {
+  if (optRun && (optKey != covKey() || mode != 'emerg')) cancelPlace();
+  covT = mode == 'emerg' && cov ? coverage(G, G.st, { rush }) : null;
+  if (sug && sug.key != covKey()) sug = null;
+}
+// Try a new station at every junction, a few dozen per frame so the page stays responsive.
+let optToken = 0;
+let optKey = null;
+function cancelPlace() {
+  optToken++;
+  optRun = null;
+}
+function placeStation() {
+  if (optRun) return;
+  sug = null;
+  const it = bestNewStation(G, G.st, { rush });
+  const token = ++optToken;
+  optKey = covKey();
+  optRun = { done: 0, total: G.n, best: null };
+  panel();
+  const step = () => {
+    if (token !== optToken) return; // cancelled
+    const t0 = performance.now();
+    let r;
+    do r = it.next();
+    while (!r.done && performance.now() - t0 < 25);
+    if (r.done) {
+      optRun = null;
+      sug = { ...r.value, key: optKey };
+      cov = true;
+      updateCoverage();
+      render();
+      syncHash();
+      return;
+    }
+    optRun = r.value;
+    panel();
+    drawMarkers();
+    setTimeout(step, 0);
+  };
+  setTimeout(step, 30);
 }
 function finish() {
   stop();
@@ -647,7 +790,11 @@ function reset() {
     g.s = g.places[START_PLACE];
     g.t = g.places[GOAL_PLACE];
     g.incs = [];
+    g.st = DATA.stations.map((i) => g.places[i]);
   }
+  cancelPlace();
+  sug = null;
+  cov = false;
   rush = blk = full = false;
   AW = 1;
   end = 'a';
@@ -745,6 +892,7 @@ $('routeUI').addEventListener('click', (e) => {
   }
   table();
   drawSearch();
+  drawMarkers();
 });
 $('emUI').onclick = (e) => {
   const del = e.target.closest('[data-x]');
@@ -757,6 +905,15 @@ $('emUI').onclick = (e) => {
     drawMarkers();
     drawRoutes();
     syncHash();
+  } else if (e.target.closest('#covBtn')) {
+    cov = !cov;
+    updateCoverage();
+    render();
+    syncHash();
+  } else if (e.target.closest('#optBtn')) placeStation();
+  else if (e.target.closest('#addSt') && sug) {
+    G.st = [...G.st, sug.node];
+    refresh();
   } else if (e.target.closest('#disp')) ambulate();
   else if (e.target.closest('#clr')) {
     G.incs = [];
@@ -891,6 +1048,8 @@ function syncHash() {
     if (G.incs.length) p.set('i', G.incs.join('.'));
     if (plan != 'opt') p.set('p', plan);
     if (AW != 1) p.set('w', AW);
+    if (G.st.length > DATA.stations.length) p.set('ns', G.st.slice(DATA.stations.length).join('.'));
+    if (cov) p.set('cv', '1');
     p.set('l', lang);
     history.replaceState(null, '', '#' + p);
   } catch (_) {}
@@ -925,6 +1084,11 @@ function applyHash() {
   const w = parseFloat(p.get('w'));
   if (w >= 0 && w <= 5) AW = Math.round(w * 2) / 2;
   if (['ka', 'en'].includes(p.get('l'))) lang = p.get('l');
+  for (const v of (p.get('ns') || '').split('.')) {
+    const i = int(v, G.n);
+    if (i != null && !G.st.includes(i) && G.st.length < DATA.stations.length + 6) G.st = [...G.st, i];
+  }
+  cov = p.get('cv') == '1';
 }
 let toastT = 0;
 function toast(msg) {
@@ -1102,6 +1266,7 @@ applyHash();
 setTheme(theme);
 if (mode == 'route') runAll();
 else emerg();
+updateCoverage();
 setLang(lang);
 
 // The Rust engine loads in the background; the JS engine works until it is ready.

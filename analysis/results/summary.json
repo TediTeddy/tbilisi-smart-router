@@ -47,6 +47,30 @@
       "extra_pct_median": 0.0,
       "extra_pct_mean": 0.0,
       "optimal_share": 1.0
+    },
+    "alt": {
+      "expanded_median": 109.0,
+      "expanded_p25": 57.0,
+      "expanded_p75": 206.0,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    },
+    "bidir": {
+      "expanded_median": 97.0,
+      "expanded_p25": 58.0,
+      "expanded_p75": 156.0,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 8.049116928532385e-16,
+      "optimal_share": 1.0
+    },
+    "neural": {
+      "expanded_median": 194.5,
+      "expanded_p25": 96.75,
+      "expanded_p75": 382.0,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 0.5738853542453735,
+      "optimal_share": 0.6895
     }
   },
   "algorithms_rush": {
@@ -89,6 +113,30 @@
       "extra_pct_median": 0.0,
       "extra_pct_mean": 0.0,
       "optimal_share": 1.0
+    },
+    "alt": {
+      "expanded_median": 204.5,
+      "expanded_p25": 65.0,
+      "expanded_p75": 635.75,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 0.0,
+      "optimal_share": 1.0
+    },
+    "bidir": {
+      "expanded_median": 267.5,
+      "expanded_p25": 77.0,
+      "expanded_p75": 816.0,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 1.1546319456101628e-15,
+      "optimal_share": 1.0
+    },
+    "neural": {
+      "expanded_median": 296.0,
+      "expanded_p25": 107.75,
+      "expanded_p75": 742.5,
+      "extra_pct_median": 0.0,
+      "extra_pct_mean": 0.22475198102958305,
+      "optimal_share": 0.84
     }
   },
   "astar_weight": [
@@ -172,5 +220,19 @@
       "minutes_saved_median_when_better": 2.9711321428571438,
       "minutes_saved_max": 12.366414285714288
     }
-  ]
+  ],
+  "new_station": {
+    "node": 506,
+    "street": "Kaloubani Street",
+    "before": {
+      "mean": 4.824093197134357,
+      "within": 0.8827029324266893,
+      "worst_min": 22.8024
+    },
+    "after": {
+      "mean": 4.244187796733653,
+      "within": 0.9218019549511263,
+      "worst_min": 22.8024
+    }
+  }
 }

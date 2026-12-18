@@ -7,8 +7,9 @@ import random
 import networkx as nx
 import pytest
 
-from tbilisi_router import ALGORITHMS, edge_cost, greedy_plan, optimal_plan, run, search
+from tbilisi_router import ALGORITHMS, OPTIMAL, edge_cost, greedy_plan, optimal_plan, run, search
 from tbilisi_router.geo import km2
+from tbilisi_router.landmarks import alt_to_target
 
 
 def to_networkx(g, rush=False):
@@ -25,6 +26,10 @@ def to_networkx(g, rush=False):
     return G
 
 
+def trips_of(g, count, seed):
+    return trips(g, count, seed)
+
+
 def trips(g, count, seed):
     rnd = random.Random(seed)
     for _ in range(count):
@@ -34,12 +39,12 @@ def trips(g, count, seed):
 
 
 @pytest.mark.parametrize("rush", [False, True])
-def test_ucs_and_astar_match_dijkstra(graphs, rush):
+def test_optimal_algorithms_match_dijkstra(graphs, rush):
     g = graphs["real"]
     G = to_networkx(g, rush)
     for s, t in trips(g, 40, seed=1 if rush else 2):
         best = nx.dijkstra_path_length(G, s, t)
-        for alg in ("ucs", "astar"):
+        for alg in OPTIMAL:
             assert run(g, alg, s, t, rush).min == pytest.approx(best, rel=1e-9), (alg, s, t)
 
 
@@ -55,10 +60,12 @@ def test_blocked_roads_are_avoided(graphs, blocked):
     route = run(g, "astar", g.s, g.t)
     cut = [e.i for e in route.edges[5:8]]
     blocked(g, cut)
-    detour = run(g, "astar", g.s, g.t)
-    assert detour.ok and not {e.i for e in detour.edges} & set(cut)
-    assert detour.min >= route.min
-    assert detour.min == pytest.approx(nx.dijkstra_path_length(to_networkx(g), g.s, g.t), rel=1e-9)
+    best = nx.dijkstra_path_length(to_networkx(g), g.s, g.t)
+    for alg in OPTIMAL:
+        detour = run(g, alg, g.s, g.t)
+        assert detour.ok and not {e.i for e in detour.edges} & set(cut), alg
+        assert detour.min >= route.min
+        assert detour.min == pytest.approx(best, rel=1e-9), alg
 
 
 def test_no_route_when_the_goal_is_cut_off(graphs, blocked):
@@ -89,6 +96,26 @@ def test_heuristic_never_overestimates(graphs):
         for v, minutes in true.items():
             estimate = km2(g.pos[v], g.pos[t]) / g.vmax * 60
             assert estimate <= minutes + 1e-9
+
+
+def test_landmark_bound_never_overestimates(graphs):
+    g = graphs["real"]
+    G = to_networkx(g)
+    for t in random.Random(8).sample(range(g.n), 5):
+        true = nx.single_source_dijkstra_path_length(G.reverse(copy=False), t)
+        for v, minutes in true.items():
+            assert alt_to_target(g, v, t) <= minutes + 1e-9
+
+
+def test_neural_astar_is_close_and_searches_less(graphs):
+    g = graphs["real"]
+    trips = list(trips_of(g, 60, seed=9))
+    neural = [run(g, "neural", s, t) for s, t in trips]
+    ucs = [run(g, "ucs", s, t) for s, t in trips]
+    astar = [run(g, "astar", s, t) for s, t in trips]
+    assert all(n.ok for n in neural)
+    assert sum(n.expanded for n in neural) < sum(a.expanded for a in astar) / 2
+    assert sum(n.min for n in neural) / sum(u.min for u in ucs) < 1.03  # under 3% slower overall
 
 
 def test_astar_weight_zero_is_ucs(graphs):

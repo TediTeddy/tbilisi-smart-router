@@ -11,6 +11,7 @@ Questions it answers:
   2. What does the A* weight trade: search effort against route quality?
   3. How much slower are trips in rush hour, and does A* still help?
   4. When does dispatching ambulances optimally beat answering in click order?
+  5. Where would a 7th ambulance station help most?
 """
 
 from __future__ import annotations
@@ -27,11 +28,22 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from tbilisi_router import ALGORITHMS, greedy_plan, load_graphs, optimal_plan, run  # noqa: E402
+from tbilisi_router.coverage import TARGET_MINUTES, best_new_station, coverage  # noqa: E402
 
 OUT = ROOT / "analysis" / "results"
-NAMES = {"bfs": "BFS", "dfs": "DFS", "ucs": "UCS", "greedy": "Greedy", "astar": "A*"}
+NAMES = {"bfs": "BFS", "dfs": "DFS", "ucs": "UCS", "greedy": "Greedy", "astar": "A*", "alt": "ALT", "bidir": "Bi-A*", "neural": "Neural A*"}
 # the app's own algorithm colours (validated categorical palette, light mode)
-COLOURS = {"bfs": "#257de0", "dfs": "#f47230", "ucs": "#00b894", "greedy": "#f2a600", "astar": "#ee7fac"}
+COLOURS = {
+    "bfs": "#257de0",
+    "dfs": "#f47230",
+    "ucs": "#00b894",
+    "greedy": "#f2a600",
+    "astar": "#ee7fac",
+    "alt": "#008a17",
+    "bidir": "#6a4ce2",
+    "neural": "#ec4647",
+}
+COVERAGE = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]  # 0-4, 4-8, 8-12, 12-16, 16+ min (blue 100-700)
 INK, INK_2, GRID, SURFACE = "#191919", "#666666", "#e6e6e6", "#ffffff"
 WEIGHTS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5]
 
@@ -168,14 +180,14 @@ def chart_tradeoff(plt, res, path, trips):
         ax.plot([r["expanded_p25"], r["expanded_p75"]], [y, y], color=COLOURS[a], lw=2, solid_capstyle="round", zorder=2)
         ax.scatter([x], [y], s=110, color=COLOURS[a], edgecolor=SURFACE, linewidth=2, zorder=3)
         extra = "always fastest" if r["extra_pct_mean"] < 1e-6 else f"+{r['extra_pct_mean']:,.0f}% time on average"
-        # A* and UCS sit at the same height: put A*'s label to the left, UCS's to the right
-        dx, ha = {"astar": (4, "right"), "ucs": (-4, "left")}.get(a, (0, "center"))
-        ax.annotate(f"{NAMES[a]}: {extra}", (x, y), xytext=(dx, 9), textcoords="offset points", ha=ha, va="bottom", color=INK, fontsize=10)
+        # several algorithms share the 100% line: alternate their labels above and below
+        dy = {"alt": -12, "ucs": -12, "neural": -12}.get(a, 9)
+        ax.annotate(f"{NAMES[a]}: {extra}", (x, y), xytext=(0, dy), textcoords="offset points", ha="center", va="bottom" if dy > 0 else "top", color=INK, fontsize=9.5)
     ax.set_xscale("log")
     ax.set_xlabel("junctions searched per trip (dot = median, bar = middle half of trips, log scale)")
     ax.set_ylabel("trips where it found the fastest route (%)")
     ax.set_xlim(left=min(res[a]["expanded_p25"] for a in ALGORITHMS) * 0.5, right=max(res[a]["expanded_p75"] for a in ALGORITHMS) * 2)
-    ax.set_ylim(-6, 116)
+    ax.set_ylim(-6, 122)
     plain_log_axis(ax)
     title(fig, ax, "Search effort vs route quality", f"{trips} random trips on Tbilisi's real streets; top left is best")
     fig.tight_layout()
@@ -241,10 +253,54 @@ def chart_effort(plt, res, path, trips):
     plt.close(fig)
 
 
+def chart_coverage(plt, g, before, after, new_node, stats, path):
+    from matplotlib.collections import LineCollection
+    from matplotlib.lines import Line2D
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 5.4), dpi=150)
+    bins = [4, 8, 12, 16]
+
+    def colour(m):
+        return COVERAGE[sum(m > b for b in bins)]
+
+    for ax, times, label, cs in zip(axes, (before, after), ("6 stations today", "with a 7th station at the best spot"), (stats[0], stats[1]), strict=True):
+        segs = [[(lon, lat) for lat, lon in e.geom] for e in g.edges]
+        cols = [colour(max(times[e.a], times[e.b])) for e in g.edges]
+        ax.add_collection(LineCollection(segs, colors=cols, linewidths=1.1))
+        ax.autoscale()
+        ax.set_aspect(1 / 0.745)  # cos(41.7 deg): keeps the map's proportions
+        ax.axis("off")
+        sx = [g.lon[s] for s in g.stations]
+        sy = [g.lat[s] for s in g.stations]
+        ax.scatter(sx, sy, marker="P", s=90, color="#b3261e", edgecolor=SURFACE, linewidth=1, zorder=3)
+        if times is after:
+            ax.scatter([g.lon[new_node]], [g.lat[new_node]], marker="*", s=320, color="#f2a600", edgecolor=INK, linewidth=0.8, zorder=4)
+        ax.set_title(label, color=INK, fontsize=12)
+        ax.text(0.5, -0.03, f"average {cs.mean:.1f} min  ·  {cs.within:.0%} within {TARGET_MINUTES} min", transform=ax.transAxes, ha="center", color=INK, fontsize=10)
+    handles = [Line2D([0], [0], color=c, lw=3) for c in COVERAGE]
+    handles += [
+        Line2D([0], [0], marker="P", color="w", markerfacecolor="#b3261e", markersize=10),
+        Line2D([0], [0], marker="*", color="w", markerfacecolor="#f2a600", markeredgecolor=INK, markersize=14),
+    ]
+    fig.legend(
+        handles,
+        ["0-4 min", "4-8 min", "8-12 min", "12-16 min", "16+ min", "station", "new station"],
+        loc="lower center",
+        ncol=7,
+        frameon=False,
+        fontsize=9.5,
+    )
+    fig.suptitle("Where a 7th ambulance station helps most", x=0.02, ha="left", fontweight="bold", fontsize=13, color=INK)
+    fig.text(0.02, 0.905, f"Minutes for the nearest ambulance to reach each road; every one of the {g.n:,} junctions was tried as the new site", color=INK_2, fontsize=10)
+    fig.tight_layout(rect=(0, 0.06, 1, 0.89))
+    fig.savefig(path)
+    plt.close(fig)
+
+
 # ---------------------------------------------------------------- report
 
 
-def markdown(meta, res, res_rush, sweep, rush, disp):
+def markdown(meta, res, res_rush, sweep, rush, disp, station):
     L = [
         "# Benchmark results",
         "",
@@ -276,6 +332,17 @@ def markdown(meta, res, res_rush, sweep, rush, disp):
     ]
     for d in disp:
         L.append(f"| {d['emergencies']} | {d['optimal_better_share']:.0%} | {d['minutes_saved_median_when_better']:.1f} | {d['minutes_saved_max']:.1f} |")
+    L += [
+        "",
+        "## A 7th ambulance station",
+        "",
+        f"Every junction was tried as the site of a new station. The best one is junction {station['node']} ({station['street']}).",
+        "",
+        "| | Average response | Within 8 min | Slowest junction |",
+        "|---|---:|---:|---:|",
+        f"| 6 stations | {station['before']['mean']:.2f} min | {station['before']['within']:.1%} | {station['before']['worst_min']:.1f} min |",
+        f"| with the 7th | {station['after']['mean']:.2f} min | {station['after']['within']:.1%} | {station['after']['worst_min']:.1f} min |",
+    ]
     return "\n".join(L) + "\n"
 
 
@@ -301,14 +368,28 @@ def main(argv=None):
     rush = rush_hour(g, sub)
     disp = dispatch(g, rnd, args.dispatch_sets)
     print(f"  dispatch done ({time.time() - t0:.0f} s)")
+    new_node, before, after, after_times = best_new_station(g, g.stations)
+    street = next((n[1] or n[0] for e in g.edges if new_node in (e.a, e.b) for n in [g.names[e.name]] if e.name), "a junction")
+    pack = lambda c, times: {"mean": c.mean, "within": c.within, "worst_min": times[c.worst]}  # noqa: E731
+    before_times = coverage(g, g.stations)
+    station = {"node": new_node, "street": street, "before": pack(before, before_times), "after": pack(after, after_times)}
+    print(f"  station placement done ({time.time() - t0:.0f} s)")
 
     OUT.mkdir(parents=True, exist_ok=True)
     meta = {"trips": len(trips), "seed": args.seed, "junctions": g.n, "roads": len(g.edges), "subset_trips": len(sub), "dispatch_sets_per_size": args.dispatch_sets}
     # run times depend on the machine, so they go in results.md but not in summary.json
     stable = lambda r: {a: {k: v for k, v in x.items() if k != "ms_median"} for a, x in r.items()}  # noqa: E731
-    summary = {"meta": meta, "algorithms": stable(res), "algorithms_rush": stable(res_rush), "astar_weight": sweep, "rush_hour": rush, "dispatch": disp}
+    summary = {
+        "meta": meta,
+        "algorithms": stable(res),
+        "algorithms_rush": stable(res_rush),
+        "astar_weight": sweep,
+        "rush_hour": rush,
+        "dispatch": disp,
+        "new_station": station,
+    }
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    (OUT / "results.md").write_text(markdown(meta, res, res_rush, sweep, rush, disp))
+    (OUT / "results.md").write_text(markdown(meta, res, res_rush, sweep, rush, disp, station))
 
     if not args.no_charts:
         import matplotlib
@@ -321,6 +402,7 @@ def main(argv=None):
         chart_effort(plt, res, OUT / "effort.png", len(trips))
         chart_weight(plt, sweep, OUT / "astar-weight.png", len(sub))
         chart_dispatch(plt, disp, OUT / "dispatch.png", args.dispatch_sets)
+        chart_coverage(plt, g, before_times, after_times, new_node, (before, after), OUT / "coverage.png")
     print((OUT / "results.md").read_text())
 
 

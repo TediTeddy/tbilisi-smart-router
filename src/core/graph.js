@@ -1,13 +1,10 @@
 // Road graphs in compressed sparse row (CSR) form, so searches touch flat typed arrays
 // instead of objects.
 import { km2, rad } from './geo.js';
+import { prepareLandmarks } from './landmarks.js';
+import { RUSH_CENTRE_PLACE, RUSH_RADIUS_KM, SIMPLE_DETOUR, START_PLACE, GOAL_PLACE } from './constants.js';
 
-export const START_PLACE = 0; // Dighomi
-export const GOAL_PLACE = 13; // Airport
-export const RUSH_CENTRE_PLACE = 7; // Freedom Square
-export const RUSH_RADIUS_KM = 2.5;
-export const RUSH_FACTOR = 2.5;
-export const SIMPLE_DETOUR = 1.25; // simplified roads are the straight line times this
+export * from './constants.js';
 
 /**
  * Build a graph from node positions and roads.
@@ -48,6 +45,32 @@ export function makeGraph(real, pos, edges) {
   g.to = to;
   g.ed = ed;
 
+  // The same roads seen backwards: the roads arriving at v are rOff[v] .. rOff[v+1]-1,
+  // and rTo holds where each comes from. Backward searches (bidirectional A*, landmark
+  // distances) walk these.
+  const rOff = new Int32Array(n + 1);
+  edges.forEach((e) => {
+    rOff[e.b + 1]++;
+    if (!e.one) rOff[e.a + 1]++;
+  });
+  for (let i = 0; i < n; i++) rOff[i + 1] += rOff[i];
+  const rFill = rOff.slice(0, n);
+  const rTo = new Int32Array(rOff[n]);
+  const rEd = new Int32Array(rOff[n]);
+  edges.forEach((e, i) => {
+    let k = rFill[e.b]++;
+    rTo[k] = e.a;
+    rEd[k] = i;
+    if (!e.one) {
+      k = rFill[e.a]++;
+      rTo[k] = e.b;
+      rEd[k] = i;
+    }
+  });
+  g.rOff = rOff;
+  g.rTo = rTo;
+  g.rEd = rEd;
+
   g.tm = Float64Array.from(edges, (e) => e.t);
   g.jam = Uint8Array.from(edges, (e) => (e.jam ? 1 : 0));
   g.lat = Float64Array.from(pos, (p) => p[0]);
@@ -58,6 +81,7 @@ export function makeGraph(real, pos, edges) {
   g.d = new Float64Array(n);
   g.cl = new Uint8Array(n);
   g.h = new Float64Array(n);
+  g.h2 = new Float64Array(n);
   g.hk = new Float64Array(to.length + 2);
   g.hs = new Float64Array(to.length + 2);
   g.hv = new Int32Array(to.length + 2);
@@ -140,5 +164,6 @@ function attachPlaces(g, data) {
   g.st = data.stations.map((i) => g.places[i]);
   g.s = g.places[START_PLACE];
   g.t = g.places[GOAL_PLACE];
+  prepareLandmarks(g, g.real ? 8 : 4);
   return g;
 }

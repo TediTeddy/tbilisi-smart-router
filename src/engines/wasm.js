@@ -5,7 +5,11 @@
 // flags are refreshed; afterwards the expansion order and route links are copied back out.
 // Views on WASM memory are made fresh after every call, because memory can grow.
 
+import { search } from '../core/search.js';
+
+// The Rust engine has the five classic algorithms; ALT, Bi-A* and Neural A* run in JavaScript.
 const ALG = { bfs: 0, dfs: 1, ucs: 2, greedy: 3, astar: 4 };
+export const WASM_ALGORITHMS = Object.keys(ALG);
 const FIELD = { off: 0, to: 1, ed: 2, tm: 3, jam: 4, blocked: 5, lat: 6, lon: 7, cosl: 8 };
 
 /** Build a search engine from the module's bytes and upload the given graphs. */
@@ -33,6 +37,7 @@ export async function createWasmEngine(bytes, graphs) {
   }
 
   return function wasmSearch(g, alg, s, t, { rush = false, weight = 1 } = {}) {
+    if (!(alg in ALG)) return search(g, alg, s, t, { rush, weight });
     const id = ids.get(g);
     if (id === undefined) throw new Error('graph was not uploaded to the WASM engine');
     const blocked = new Uint8Array(mem.buffer, ex.graph_field(id, FIELD.blocked), g.edges.length);

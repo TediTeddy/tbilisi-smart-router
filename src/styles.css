@@ -17,6 +17,14 @@
   --s-ucs: #00b894;
   --s-greedy: #f2a600;
   --s-astar: #ee7fac;
+  --s-alt: #008a17;
+  --s-bidir: #6a4ce2;
+  --s-neural: #ec4647;
+  --cov1: #84b9f3;
+  --cov2: #519ced;
+  --cov3: #257de0;
+  --cov4: #1b64be;
+  --cov5: #0f4a96;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -38,6 +46,14 @@
     --s-ucs: #00a888;
     --s-greedy: #d28e05;
     --s-astar: #e24d8b;
+    --s-alt: #0aac23;
+    --s-bidir: #9887ef;
+    --s-neural: #eb6263;
+    --cov1: #1757ac;
+    --cov2: #2370cd;
+    --cov3: #338ced;
+    --cov4: #6aabf1;
+    --cov5: #b6d5f8;
   }
 }
 :root[data-theme='dark'] {
@@ -59,6 +75,14 @@
   --s-ucs: #00a888;
   --s-greedy: #d28e05;
   --s-astar: #e24d8b;
+  --s-alt: #0aac23;
+  --s-bidir: #9887ef;
+  --s-neural: #eb6263;
+  --cov1: #1757ac;
+  --cov2: #2370cd;
+  --cov3: #338ced;
+  --cov4: #6aabf1;
+  --cov5: #b6d5f8;
 }
 * {
   box-sizing: border-box;
@@ -632,4 +656,96 @@ body.demo #map {
 }
 .wt .seg {
   flex: 1;
+}
+
+/* coverage map and station search */
+.cov {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.cov .bar button {
+  flex: 1;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.stats .result {
+  padding: 8px 4px;
+}
+.stats .result strong {
+  font-size: 17px;
+}
+.cov .hint {
+  margin: 0;
+}
+.prog {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.prog i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+#legend {
+  position: absolute;
+  z-index: 1000;
+  left: 10px;
+  bottom: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  box-shadow: 0 2px 12px #0003;
+}
+#legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#legend i {
+  width: 22px;
+  height: 5px;
+  border-radius: 3px;
+}
+.mk .sug {
+  background: #f2a600;
+  color: #14222b;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 8px #0008;
+  font-size: 16px;
+}
+.mk .sug.busy {
+  opacity: 0.75;
+}
+.mk .lm {
+  border-radius: 5px;
+  background: var(--s-alt);
+  border-color: #fff;
+  font-size: 10px;
+}
+@media (max-width: 820px) {
+  #legend {
+    font-size: 10.5px;
+    padding: 5px 8px;
+    gap: 1px;
+    bottom: 22px;
+  }
+  #legend i {
+    width: 14px;
+  }
+  .stats .result strong {
+    font-size: 15px;
+  }
 }

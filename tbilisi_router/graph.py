@@ -55,6 +55,15 @@ class Graph:
     s: int = 0
     t: int = 0
     names: list[list[str]] = field(default_factory=list)
+    # reverse adjacency: roads arriving at v are r_off[v] .. r_off[v+1]-1, coming from r_to
+    r_off: list[int] = field(default_factory=list)
+    r_to: list[int] = field(default_factory=list)
+    r_ed: list[int] = field(default_factory=list)
+    # ALT landmarks (tbilisi_router/landmarks.py) and an optional neural model
+    landmarks: list[int] = field(default_factory=list)
+    lm_from: list[list[float]] = field(default_factory=list)
+    lm_to: list[list[float]] = field(default_factory=list)
+    neural: dict | None = None
 
     def neighbours(self, u: int):
         """(node, edge index) for every road leaving u, in road order."""
@@ -91,6 +100,26 @@ def make_graph(real: bool, pos: list[tuple[float, float]], edges: list[Edge]) ->
             fill[e.b] += 1
             to[k], ed[k] = e.a, i
     g.off, g.to, g.ed = off, to, ed
+
+    r_off = [0] * (n + 1)
+    for e in edges:
+        r_off[e.b + 1] += 1
+        if not e.one:
+            r_off[e.a + 1] += 1
+    for i in range(n):
+        r_off[i + 1] += r_off[i]
+    r_fill = r_off[:n]
+    r_to = [0] * r_off[n]
+    r_ed = [0] * r_off[n]
+    for i, e in enumerate(edges):
+        k = r_fill[e.b]
+        r_fill[e.b] += 1
+        r_to[k], r_ed[k] = e.a, i
+        if not e.one:
+            k = r_fill[e.a]
+            r_fill[e.a] += 1
+            r_to[k], r_ed[k] = e.b, i
+    g.r_off, g.r_to, g.r_ed = r_off, r_to, r_ed
     g.lat = [p[0] for p in pos]
     g.lon = [p[1] for p in pos]
     g.cosl = [math.cos(rad(p[0])) for p in pos]
@@ -118,6 +147,9 @@ def _attach_places(g: Graph, data: dict) -> Graph:
     g.stations = [g.places[i] for i in data["stations"]]
     g.s = g.places[START_PLACE]
     g.t = g.places[GOAL_PLACE]
+    from .landmarks import prepare_landmarks
+
+    prepare_landmarks(g, 8 if g.real else 4)
     return g
 
 
@@ -162,7 +194,13 @@ def load_streets(path: Path | None = None) -> dict:
     return json.loads((path or DATA_DIR / "streets.json").read_text(encoding="utf-8"))
 
 
-def load_graphs(streets_path: Path | None = None) -> dict[str, Graph]:
-    """Both graphs the app shows: {'real': ..., 'simple': ...}."""
+def load_graphs(streets_path: Path | None = None, neural: bool = True) -> dict[str, Graph]:
+    """Both graphs the app shows: {'real': ..., 'simple': ...}, with the neural model attached if present."""
     data = load_places()
-    return {"real": build_streets(load_streets(streets_path), data), "simple": build_simplified(data)}
+    graphs = {"real": build_streets(load_streets(streets_path), data), "simple": build_simplified(data)}
+    model_path = DATA_DIR / "neural-heuristic.json"
+    if neural and model_path.exists():
+        model = json.loads(model_path.read_text(encoding="utf-8"))
+        for g in graphs.values():
+            g.neural = model
+    return graphs

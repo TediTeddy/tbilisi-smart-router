@@ -6,11 +6,14 @@ _2000 random trips on the real street graph (2,353 junctions, 3,413 roads), seed
 
 | Algorithm | Junctions searched (median) | Fastest route found | Extra time (mean) | Extra time in rush hour (mean) | Python time (median) |
 |---|---:|---:|---:|---:|---:|
-| BFS | 1,195 | 15% | 29.4% | 25.2% | 0.52 ms |
-| DFS | 1,162 | 1% | 1679.1% | 1773.1% | 0.56 ms |
-| UCS | 1,199 | 100% | 0.0% | 0.0% | 0.97 ms |
-| Greedy | 69 | 10% | 41.5% | 40.0% | 0.24 ms |
-| A* | 627 | 100% | 0.0% | 0.0% | 0.97 ms |
+| BFS | 1,195 | 15% | 29.4% | 25.2% | 0.54 ms |
+| DFS | 1,162 | 1% | 1679.1% | 1773.1% | 0.59 ms |
+| UCS | 1,199 | 100% | 0.0% | 0.0% | 1.03 ms |
+| Greedy | 69 | 10% | 41.5% | 40.0% | 0.25 ms |
+| A* | 627 | 100% | 0.0% | 0.0% | 0.98 ms |
+| ALT | 109 | 100% | 0.0% | 0.0% | 0.79 ms |
+| Bi-A* | 97 | 100% | 0.0% | 0.0% | 0.80 ms |
+| Neural A* | 194 | 69% | 0.6% | 0.2% | 11.76 ms |
 
 ## A* weight
 
@@ -38,3 +41,12 @@ _2000 random trips on the real street graph (2,353 junctions, 3,413 roads), seed
 | 2 | 9% | 2.1 | 5.5 |
 | 3 | 21% | 1.5 | 5.5 |
 | 4 | 36% | 3.0 | 12.4 |
+
+## A 7th ambulance station
+
+Every junction was tried as the site of a new station. The best one is junction 506 (Kaloubani Street).
+
+| | Average response | Within 8 min | Slowest junction |
+|---|---:|---:|---:|
+| 6 stations | 4.82 min | 88.3% | 22.8 min |
+| with the 7th | 4.24 min | 92.2% | 22.8 min |
